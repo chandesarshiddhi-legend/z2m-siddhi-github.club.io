@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     name="description"
-    content="Modern portfolio website with automatic GitHub repository listing."
+    content="Siddhi's modern UI/UX portfolio with live GitHub repository listing, search, and smart filters."
   />
-  <title>Siddhi | GitHub Portfolio</title>
+  <title>Siddhi | UI/UX GitHub Portfolio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -21,7 +21,7 @@
     <a class="brand" href="#home">Siddhi<span>Portfolio</span></a>
     <nav aria-label="Primary navigation">
       <a href="#about">About</a>
-      <a href="#repos">Repos</a>
+      <a href="#repos">Repositories</a>
       <a href="#contact">Contact</a>
     </nav>
   </header>
@@ -29,36 +29,34 @@
   <main id="home">
     <section class="hero shell">
       <div class="hero-copy">
-        <p class="eyebrow">Designer + Developer</p>
-        <h1>I build clean, modern web experiences.</h1>
+        <p class="eyebrow">UI/UX Designer + Frontend Developer</p>
+        <h1>Beautiful, responsive portfolio with all your repositories.</h1>
         <p>
-          This portfolio automatically shows all public GitHub repositories,
-          so your latest work stays updated without manually editing project cards.
+          A polished portfolio experience that automatically displays your latest GitHub
+          projects with advanced search, sort options, language filters, and clear project cards.
         </p>
         <div class="actions">
-          <a class="btn btn-primary" href="#repos">View My Repositories</a>
-          <a class="btn btn-ghost" href="#contact">Let's Collaborate</a>
+          <a class="btn btn-primary" href="#repos">Explore My Work</a>
+          <a class="btn btn-ghost" href="#contact">Let's Build Together</a>
         </div>
       </div>
 
-      <aside class="hero-panel" aria-label="GitHub setup tips">
-        <h2>Quick setup</h2>
+      <aside class="hero-panel" aria-label="GitHub setup quick guide">
+        <h2>Setup in 20 seconds</h2>
         <ol>
           <li>Open <code>index.html</code></li>
-          <li>Set your GitHub username in the script variable</li>
-          <li>Push to GitHub Pages</li>
+          <li>Replace <code>YOUR_GITHUB_USERNAME</code> in script</li>
+          <li>Deploy via GitHub Pages</li>
         </ol>
-        <p class="tiny">
-          Your repos are loaded from the official GitHub API in real-time.
-        </p>
+        <p class="tiny">Your repository cards update automatically from GitHub API.</p>
       </aside>
     </section>
 
     <section id="about" class="shell section">
       <h2>About</h2>
       <p>
-        I'm Siddhi, a web developer focused on UI/UX and performant frontend builds.
-        I love shipping interfaces that are elegant, accessible, and intuitive.
+        I'm Siddhi, and I focus on building intuitive interfaces with strong UX, accessibility,
+        and modern responsive layouts. This portfolio is designed to be clean, fast, and easy to explore.
       </p>
     </section>
 
@@ -66,25 +64,38 @@
       <div class="section-head">
         <div>
           <h2>All GitHub Repositories</h2>
-          <p>
-            Live repository list with stars, language, update date, and direct links.
-          </p>
+          <p>Live listing with search, language filters, sorting, stars, forks, and quick links.</p>
         </div>
-        <div class="controls">
+
+        <div class="controls" role="group" aria-label="Repository controls">
           <label class="sr-only" for="repoSearch">Search repositories</label>
-          <input id="repoSearch" type="search" placeholder="Search repositories..." />
+          <input id="repoSearch" type="search" placeholder="Search by name, description, or language..." />
+
+          <label class="sr-only" for="sortSelect">Sort repositories</label>
+          <select id="sortSelect">
+            <option value="updated">Recently Updated</option>
+            <option value="stars">Most Stars</option>
+            <option value="forks">Most Forks</option>
+            <option value="name">Name (A-Z)</option>
+          </select>
+
           <button id="reloadBtn" class="btn btn-soft" type="button">Reload</button>
         </div>
       </div>
 
       <div class="stats" id="repoStats" aria-live="polite"></div>
+
+      <div class="chips-wrap" aria-label="Language filters">
+        <div id="languageChips" class="chips"></div>
+      </div>
+
       <p id="repoStatus" class="status" aria-live="polite">Loading repositories...</p>
       <div id="repoGrid" class="repo-grid"></div>
     </section>
 
     <section id="contact" class="shell section contact">
       <h2>Contact</h2>
-      <p>Want to work together? Let's connect.</p>
+      <p>Ready for collaboration? Let's connect.</p>
       <div class="contact-links">
         <a href="mailto:siddhi@example.com">Email</a>
         <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -94,7 +105,7 @@
   </main>
 
   <footer>
-    <p>© 2026 Siddhi — Built for GitHub Pages.</p>
+    <p>© 2026 Siddhi — Crafted with modern UI/UX.</p>
   </footer>
 
   <script>
@@ -104,9 +115,12 @@
     const repoStatus = document.getElementById("repoStatus");
     const repoStats = document.getElementById("repoStats");
     const repoSearch = document.getElementById("repoSearch");
+    const sortSelect = document.getElementById("sortSelect");
+    const languageChips = document.getElementById("languageChips");
     const reloadBtn = document.getElementById("reloadBtn");
 
     let allRepos = [];
+    let selectedLanguage = "All";
 
     function formatDate(value) {
       return new Date(value).toLocaleDateString(undefined, {
@@ -132,19 +146,61 @@
     function renderStats(repos) {
       const totalStars = repos.reduce((acc, repo) => acc + repo.stargazers_count, 0);
       const totalForks = repos.reduce((acc, repo) => acc + repo.forks_count, 0);
+      const primaryLanguages = new Set(repos.map((repo) => repo.language).filter(Boolean));
 
       repoStats.innerHTML = `
         <article><h3>${repos.length}</h3><p>Total Repositories</p></article>
         <article><h3>${totalStars}</h3><p>Total Stars</p></article>
         <article><h3>${totalForks}</h3><p>Total Forks</p></article>
+        <article><h3>${primaryLanguages.size}</h3><p>Languages Used</p></article>
       `;
+    }
+
+    function renderLanguageChips(repos) {
+      const counts = repos.reduce((acc, repo) => {
+        const lang = repo.language || "Unknown";
+        acc[lang] = (acc[lang] || 0) + 1;
+        return acc;
+      }, {});
+
+      const langs = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, count]) => ({ name, count }));
+
+      const chips = [{ name: "All", count: repos.length }, ...langs]
+        .map((item) => {
+          const active = item.name === selectedLanguage ? "active" : "";
+          return `<button class="chip ${active}" type="button" data-lang="${item.name}">${item.name} <span>${item.count}</span></button>`;
+        })
+        .join("");
+
+      languageChips.innerHTML = chips;
+    }
+
+    function sortRepos(repos) {
+      const list = [...repos];
+      const sortBy = sortSelect.value;
+
+      if (sortBy === "stars") {
+        return list.sort((a, b) => b.stargazers_count - a.stargazers_count);
+      }
+
+      if (sortBy === "forks") {
+        return list.sort((a, b) => b.forks_count - a.forks_count);
+      }
+
+      if (sortBy === "name") {
+        return list.sort((a, b) => a.name.localeCompare(b.name));
+      }
+
+      return list.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
     }
 
     function renderRepos(repos) {
       repoGrid.innerHTML = "";
 
       if (!repos.length) {
-        repoGrid.innerHTML = '<p class="empty">No repositories matched your search.</p>';
+        repoGrid.innerHTML = '<p class="empty">No repositories matched your current filters.</p>';
         return;
       }
 
@@ -176,31 +232,52 @@
       repoGrid.innerHTML = cards.join("");
     }
 
-    function applySearch() {
+    function applyFilters() {
       const query = repoSearch.value.toLowerCase().trim();
+
       const filtered = allRepos.filter((repo) => {
-        return (
+        const matchesQuery =
           repo.name.toLowerCase().includes(query) ||
           (repo.description || "").toLowerCase().includes(query) ||
-          (repo.language || "").toLowerCase().includes(query)
-        );
+          (repo.language || "").toLowerCase().includes(query);
+
+        const language = repo.language || "Unknown";
+        const matchesLanguage = selectedLanguage === "All" || language === selectedLanguage;
+
+        return matchesQuery && matchesLanguage;
       });
 
-      renderRepos(filtered);
-      repoStatus.textContent = `Showing ${filtered.length} of ${allRepos.length} repositories.`;
+      const sorted = sortRepos(filtered);
+      renderRepos(sorted);
+      repoStatus.textContent = `Showing ${sorted.length} of ${allRepos.length} repositories.`;
+    }
+
+    function showLoadingSkeleton() {
+      repoGrid.innerHTML = Array.from({ length: 6 })
+        .map(
+          () => `
+            <article class="repo-card skeleton">
+              <div class="skeleton-line w-70"></div>
+              <div class="skeleton-line w-100"></div>
+              <div class="skeleton-line w-90"></div>
+              <div class="skeleton-line w-50"></div>
+            </article>
+          `
+        )
+        .join("");
     }
 
     async function fetchRepos() {
       if (GITHUB_USERNAME === "YOUR_GITHUB_USERNAME") {
-        repoStatus.textContent =
-          "Set your GitHub username in index.html to load your repositories.";
+        repoStatus.textContent = "Set your GitHub username in index.html to load your repositories.";
         repoGrid.innerHTML = "";
         repoStats.innerHTML = "";
+        languageChips.innerHTML = "";
         return;
       }
 
       repoStatus.textContent = "Loading repositories...";
-      repoGrid.innerHTML = "";
+      showLoadingSkeleton();
 
       try {
         const response = await fetch(
@@ -212,19 +289,32 @@
         }
 
         const repos = await response.json();
-        allRepos = repos.sort(
-          (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-        );
+        allRepos = repos;
+        selectedLanguage = "All";
 
         renderStats(allRepos);
-        applySearch();
+        renderLanguageChips(allRepos);
+        applyFilters();
       } catch (error) {
         repoStatus.textContent = error.message;
         repoStats.innerHTML = "";
+        languageChips.innerHTML = "";
+        repoGrid.innerHTML = "";
       }
     }
 
-    repoSearch.addEventListener("input", applySearch);
+    repoSearch.addEventListener("input", applyFilters);
+    sortSelect.addEventListener("change", applyFilters);
+
+    languageChips.addEventListener("click", (event) => {
+      const target = event.target.closest(".chip");
+      if (!target) return;
+
+      selectedLanguage = target.dataset.lang;
+      renderLanguageChips(allRepos);
+      applyFilters();
+    });
+
     reloadBtn.addEventListener("click", fetchRepos);
     fetchRepos();
   </script>
